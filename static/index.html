@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lon Tennis — Video Analysis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --court: #1a3d2e;
+      --line: #e8dcc4;
+      --accent: #c4e17a;
+      --bg: #0f1f18;
+      --card: #162a22;
+      --text: #e2ebe6;
+      --muted: #7a9b8a;
+      --radius: 12px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .page {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(232, 220, 196, 0.12);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .zone {
+      border: 2px dashed rgba(232, 220, 196, 0.35);
+      border-radius: var(--radius);
+      padding: 2rem;
+      text-align: center;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .zone.dragover {
+      border-color: var(--accent);
+      background: rgba(196, 225, 122, 0.08);
+    }
+
+    .zone input[type="file"] {
+      display: none;
+    }
+
+    .zone-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .zone-format {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--line);
+      opacity: 0.9;
+    }
+
+    .btn {
+      display: inline-block;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.65rem 1.25rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--court);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(196, 225, 122, 0.35);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid rgba(232, 220, 196, 0.25);
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    .video-section {
+      display: none;
+      margin-bottom: 1.5rem;
+    }
+
+    .video-section.visible {
+      display: block;
+    }
+
+    .video-wrap {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #000;
+      aspect-ratio: 16/9;
+    }
+
+    .video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .analysis-section {
+      display: none;
+    }
+
+    .analysis-section.visible {
+      display: block;
+    }
+
+    .analysis-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+
+    .analysis-text {
+      font-size: 0.95rem;
+      color: var(--text);
+      white-space: pre-wrap;
+      padding: 1rem;
+      background: rgba(0,0,0,0.25);
+      border-radius: 8px;
+      min-height: 80px;
+    }
+
+    .analysis-text.loading {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .analysis-text.error {
+      color: #e07a7a;
+    }
+
+    .thumbnails {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .thumbnails img {
+      width: 120px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid rgba(232, 220, 196, 0.2);
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .filename {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+
+    .config-card {
+      font-size: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .config-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .config-label {
+      color: var(--muted);
+      min-width: 5rem;
+    }
+
+    .config-value {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--line);
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>Lon Tennis</h1>
+      <p class="sub">Upload a tennis video (.m4v or .mov) for real-time analysis — YOLO pose + Gemini</p>
+    </header>
+
+    <div class="card config-card">
+      <p class="analysis-label">Config</p>
+      <div class="config-row">
+        <span class="config-label">Model</span>
+        <span class="config-value" id="configModel">—</span>
+      </div>
+      <div class="config-row">
+        <span class="config-label">API Key</span>
+        <span class="config-value" id="configApiKey">—</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="dropZone" class="zone">
+        <p class="zone-label">Drop your video here or click to choose</p>
+        <p class="zone-format">.m4v · .mov · .mp4</p>
+        <input type="file" id="fileInput" accept=".m4v,.mov,.mp4" />
+        <button type="button" class="btn btn-primary" id="browseBtn" style="margin-top: 0.75rem;">Browse</button>
+      </div>
+    </div>
+
+    <div id="videoSection" class="video-section card">
+      <div class="video-wrap">
+        <video id="video" controls playsinline></video>
+      </div>
+      <p class="filename" id="filename"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="analyzeBtn">Analyze with Vision Agents</button>
+        <button type="button" class="btn btn-ghost" id="resetBtn">Upload another</button>
+      </div>
+    </div>
+
+    <div id="analysisSection" class="analysis-section card">
+      <p class="analysis-label">Tennis coach analysis</p>
+      <div id="analysisText" class="analysis-text">Run analysis to see feedback.</div>
+      <div id="thumbnails" class="thumbnails"></div>
+    </div>
+  </div>
+
+  <script>
+    const API = '';
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const browseBtn = document.getElementById('browseBtn');
+    const videoSection = document.getElementById('videoSection');
+    const video = document.getElementById('video');
+    const filenameEl = document.getElementById('filename');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const analysisSection = document.getElementById('analysisSection');
+    const analysisText = document.getElementById('analysisText');
+    const thumbnailsEl = document.getElementById('thumbnails');
+    const configModel = document.getElementById('configModel');
+    const configApiKey = document.getElementById('configApiKey');
+
+    let currentJobId = null;
+
+    async function loadConfig() {
+      try {
+        const r = await fetch('/api/config');
+        const data = await r.json();
+        configModel.textContent = data.model || '—';
+        configApiKey.textContent = data.api_key || '(not set)';
+      } catch (e) {
+        configModel.textContent = '—';
+        configApiKey.textContent = '(failed to load)';
+      }
+    }
+    loadConfig();
+
+    browseBtn.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('click', (e) => { if (e.target === dropZone || e.target.classList.contains('zone-label') || e.target.classList.contains('zone-format')) fileInput.click(); });
+    fileInput.addEventListener('change', (e) => { if (e.target.files?.[0]) handleFile(e.target.files[0]); });
+
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      const f = e.dataTransfer?.files?.[0];
+      if (f && /\.(m4v|mov|mp4)$/i.test(f.name)) handleFile(f);
+    });
+
+    async function handleFile(file) {
+      const form = new FormData();
+      form.append('file', file);
+      try {
+        const r = await fetch('/api/upload', { method: 'POST', body: form });
+        if (!r.ok) {
+          const err = await r.json().catch(() => ({}));
+          throw new Error(err.detail || r.statusText);
+        }
+        const data = await r.json();
+        currentJobId = data.job_id;
+        video.src = '/api/video/' + data.job_id;
+        filenameEl.textContent = data.filename || file.name;
+        videoSection.classList.add('visible');
+        analysisSection.classList.remove('visible');
+        analysisText.textContent = 'Run analysis to see feedback.';
+        analysisText.classList.remove('loading', 'error');
+        thumbnailsEl.innerHTML = '';
+      } catch (e) {
+        alert('Upload failed: ' + e.message);
+      }
+    }
+
+    analyzeBtn.addEventListener('click', async () => {
+      if (!currentJobId) return;
+      analysisSection.classList.add('visible');
+      analysisText.textContent = 'Analyzing video (YOLO pose + Gemini)…';
+      analysisText.classList.add('loading');
+      analysisText.classList.remove('error');
+      thumbnailsEl.innerHTML = '';
+      analyzeBtn.disabled = true;
+      try {
+        const r = await fetch(`/api/analyze/${currentJobId}?sample_every_n_frames=30&max_frames=10&use_pose=true`, { method: 'POST' });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || r.statusText);
+        analysisText.textContent = data.analysis || 'No analysis returned.';
+        analysisText.classList.remove('loading');
+        if (data.frames_b64?.length) {
+          data.frames_b64.forEach(b64 => {
+            const img = document.createElement('img');
+            img.src = 'data:image/jpeg;base64,' + b64;
+            img.alt = 'Frame';
+            thumbnailsEl.appendChild(img);
+          });
+        }
+      } catch (e) {
+        analysisText.textContent = 'Error: ' + e.message;
+        analysisText.classList.add('error');
+        analysisText.classList.remove('loading');
+      }
+      analyzeBtn.disabled = false;
+    });
+
+    resetBtn.addEventListener('click', () => {
+      currentJobId = null;
+      video.src = '';
+      videoSection.classList.remove('visible');
+      analysisSection.classList.remove('visible');
+      fileInput.value = '';
+    });
+  </script>
+</body>
+</html>
