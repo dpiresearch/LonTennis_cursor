@@ -1,6 +1,6 @@
 # Lon Tennis — Video Analysis
 
-Upload a tennis video (`.m4v` or `.mov`) and get **real-time-style analysis** using the same stack as [Vision Agents](https://visionagents.ai/): **YOLO pose detection** (Ultralytics) + **Gemini** vision for tennis coaching feedback.
+Stream or Upload a tennis video (`.m4v` or `.mov`) and get **real-time-style analysis** using the same stack as [Vision Agents](https://visionagents.ai/): **YOLO pose detection** (Ultralytics) + **Gemini** vision for tennis coaching feedback.
 
 Inspired by the [Golf Coach example](https://visionagents.ai/cookbook/golf-coach) and built with the same technologies (pose + LLM vision), adapted for **file upload** instead of live Stream calls.
 
